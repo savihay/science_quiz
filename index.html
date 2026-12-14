@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מבחן הכנה אינטראקטיבי במדעים</title>
+    <!-- טעינת Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- טעינת גופן עברי קריא ומודרני (Heebo) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Heebo', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+
+        /* כיווניות משמאל לימין לנוסחאות כימיות, סמלים ויחידות */
+        .chem-formula,
+        .ltr-inline {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        .chem-formula {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-weight: 700;
+        }
+
+        .ltr-inline {
+            display: inline-block;
+            font-weight: 600;
+        }
+
+        /* אנימציה עדינה לחשיפת הסברים */
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-reveal {
+            animation: fadeSlideIn 0.25s ease-out forwards;
+        }
+
+        /* ביטול חיצים בשדות מספרים */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* מרווח גלילה עבור סרגל ניווט דביק */
+        .scroll-target {
+            scroll-margin-top: 84px;
+        }
+
+        /* מצב הדפסה נקי */
+        @media print {
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            section, .quiz-card {
+                break-inside: avoid;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen py-5 sm:py-9 px-3 sm:px-5">
+
+    <main class="max-w-3xl mx-auto space-y-7">
+
+        <!-- כותרת ראשית ומד התקדמות כולל -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-2xl shadow-sm shrink-0" aria-hidden="true">
+                        🧪
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight">מבחן הכנה אינטראקטיבי במדעים</h1>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">כימיה, ביולוגיה וחקר מדעי • משוב מיידי, תרגול פעיל ושמירה אוטומטית</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 self-start sm:self-center no-print">
+                    <button type="button" onclick="window.print()" class="px-3 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer" title="הדפסה או שמירה כ-PDF">
+                        🖨️ הדפסה
+                    </button>
+                    <button id="reset-all-btn" type="button" onclick="handleResetClick()" class="px-3.5 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+                        ↻ איפוס המבחן
+                    </button>
+                </div>
+            </div>
+
+            <!-- מד התקדמות כולל וציון חי -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
+                    <span class="text-slate-700">התקדמות כוללת במבחן: <span id="overall-progress-text" class="ltr-inline text-indigo-700 font-extrabold">0 / 18</span></span>
+                    <div class="flex items-center gap-3">
+                        <span class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full text-xs font-bold">
+                            אמריקאיות: <span class="ltr-inline"><span id="score-text">0</span> / <span id="mcq-answered-text">0</span></span>
+                        </span>
+                        <span class="text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full text-xs font-bold">
+                            יישום: <span class="ltr-inline"><span id="open-done-text">0</span> / 8</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden" role="progressbar" aria-label="התקדמות כוללת במבחן" aria-valuemin="0" aria-valuemax="18" aria-valuenow="0" id="overall-progressbar-wrap">
+                    <div id="progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- סרגל ניווט דביק בין פרקי המבחן -->
+        <nav aria-label="ניווט בין פרקי המבחן" class="sticky top-2 z-30 no-print">
+            <div class="bg-white/90 backdrop-blur-md border border-slate-200/90 shadow-sm rounded-2xl px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto">
+                <div class="flex items-center gap-1.5 text-xs font-bold shrink-0">
+                    <a href="#part-a" class="px-3 py-1.5 rounded-xl text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition whitespace-nowrap">א. אמריקאיות</a>
+                    <a href="#part-b" class="px-3 py-1.5 rounded-xl text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">ב. כימיה</a>
+                    <a href="#part-c" class="px-3 py-1.5 rounded-xl text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">ג. ביולוגיה</a>
+                    <a href="#part-d" class="px-3 py-1.5 rounded-xl text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">ד. חקר מדעי</a>
+                    <a href="#summary-section" class="px-3 py-1.5 rounded-xl text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">סיכום וטיפים</a>
+                </div>
+                <span id="sticky-progress-pill" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg shrink-0">
+                    0%
+                </span>
+            </div>
+        </nav>
+
+        <!-- ========================================== -->
+        <!-- פרק א': שאלות אמריקאיות עם משוב מיידי      -->
+        <!-- ========================================== -->
+        <section id="part-a" class="scroll-target">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 px-1">
+                <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-extrabold">א</span>
+                    שאלות אמריקאיות (בדיקה מיידית)
+                </h2>
+                <span class="text-xs font-medium text-slate-500">לחצי על תשובה כדי לבדוק מיד ולקרוא הסבר</span>
+            </div>
+
+            <div id="mcq-container" class="space-y-4">
+                <!-- מוזרק דינמית דרך JavaScript -->
+            </div>
+
+            <!-- כרטיס סיכום פרק א' -->
+            <div id="mcq-summary" class="hidden mt-5 rounded-3xl p-6 border shadow-sm animate-reveal text-center" aria-live="polite">
+                <div id="mcq-summary-emoji" class="text-4xl mb-2" aria-hidden="true"></div>
+                <h3 id="mcq-summary-title" class="text-xl font-extrabold mb-1"></h3>
+                <p id="mcq-summary-desc" class="text-sm mb-4"></p>
+                <div id="mcq-topic-breakdown" class="flex flex-wrap justify-center gap-2 mb-5"></div>
+                <div class="flex flex-wrap items-center justify-center gap-2.5 no-print">
+                    <button id="retry-mistakes-btn" type="button" onclick="retryMistakes()" class="hidden px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl transition cursor-pointer shadow-sm">
+                        תרגלי רק את הטעויות ↻
+                    </button>
+                    <button type="button" onclick="resetMCQs()" class="px-5 py-2.5 bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 font-bold text-sm rounded-xl transition cursor-pointer shadow-sm">
+                        תרגלי את כל פרק א' מחדש ↻
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- פרק ב': שאלות קצרות ויישום – כימיה         -->
+        <!-- ========================================== -->
+        <section id="part-b" class="scroll-target">
+            <div class="flex items-center justify-between mb-4 px-1">
+                <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-extrabold">ב</span>
+                    שאלות קצרות ויישום – כימיה
+                </h2>
+            </div>
+
+            <div class="space-y-4">
+                <!-- שאלה 11 -->
+                <div id="q-card-11" class="quiz-card scroll-target bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm transition-colors">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <p class="font-bold text-slate-900">11. מודל החלקיקים – מזרק אטום ובושם</p>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">שאלה פתוחה</span>
+                    </div>
+                    <p class="text-slate-700 text-sm mb-3 leading-relaxed">
+                        א. תלמידה מילאה מזרק באוויר, סתמה את קצהו באצבע ולחצה על הבוכנה. היא הצליחה לדחוס את האוויר. לאחר מכן מילאה את המזרק במים וניסתה שוב, אך לא הצליחה לדחוס אותם. <strong>הסבירי מדוע</strong> בעזרת מודל החלקיקים.<br>
+                        ב. כשמתיזים בושם בפינה אחת של החדר, לאחר דקה מריחים אותו בפינה השנייה. איך נקרא התהליך הזה, ובאילו מצבי צבירה הוא מתרחש?
+                    </p>
+                    <textarea id="open-11" class="open-input w-full rounded-2xl border border-slate-300 p-3.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-slate-50/50" rows="3" placeholder="כתבי כאן את תשובתך לפני הבדיקה..."></textarea>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 no-print">
+                        <button type="button" onclick="toggleOpenAnswer('ans-11', this)" data-show-label="הצגת תשובה לבדיקה ▾" aria-expanded="false" aria-controls="ans-11" class="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                            הצגת תשובה לבדיקה ▾
+                        </button>
+                        <div class="self-check-group flex items-center gap-1.5 hidden" data-for="ans-11" data-qid="11">
+                            <button type="button" data-kind="good" onclick="markSelfCheck(11, true)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50 transition cursor-pointer">עניתי נכון ✓</button>
+                            <button type="button" data-kind="review" onclick="markSelfCheck(11, false)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-200 text-amber-700 bg-white hover:bg-amber-50 transition cursor-pointer">צריכה לחזק ↻</button>
+                        </div>
+                    </div>
+                    <div id="ans-11" class="hidden mt-3 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-sm text-emerald-950 leading-relaxed animate-reveal">
+                        <strong>תשובה לדוגמה:</strong><br>
+                        • <strong>א.</strong> אוויר הוא גז ובין חלקיקיו יש <strong>מרווחים גדולים מאוד</strong>, לכן אפשר לקרב אותם ולדחוס את האוויר. מים הם נוזל וחלקיקיו קרובים מאוד זה לזה, לכן כמעט בלתי אפשרי לדחוס אותם.<br>
+                        • <strong>ב.</strong> התהליך נקרא <strong>פעפוע</strong> (פיזור עצמי של חלקיקים מריכוז גבוה לריכוז נמוך עד לפיזור אחיד). הוא מתרחש ב<strong>גז ובנוזל</strong> (ובגז הוא מהיר יותר).
+                    </div>
+                </div>
+
+                <!-- שאלה 12: אינטראקטיבית – אטום ויונים -->
+                <div id="q-card-12" class="quiz-card scroll-target bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm transition-colors">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <p class="font-bold text-slate-900">12. מבנה האטום ויונים</p>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 shrink-0">בדיקה אינטראקטיבית</span>
+                    </div>
+                    <p class="text-slate-700 text-sm mb-3 leading-relaxed">
+                        ליסוד <strong>מגנזיום (<span class="ltr-inline">Mg</span>)</strong> יש מספר אטומי <strong>12</strong>. השלימי ובדקי:
+                    </p>
+
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-4">
+                        <!-- סעיף א -->
+                        <div class="space-y-2">
+                            <p class="text-sm text-slate-800 font-semibold">א. באטום מגנזיום <strong>ניטרלי</strong> יש:</p>
+                            <div class="flex flex-wrap items-center gap-3 text-sm">
+                                <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200">
+                                    <input id="q12-neutral-p" type="number" min="0" max="120" class="w-14 h-8 text-center rounded-lg border border-slate-300 font-bold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" placeholder="?">
+                                    <span>פרוטונים</span>
+                                </label>
+                                <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200">
+                                    <input id="q12-neutral-e" type="number" min="0" max="120" class="w-14 h-8 text-center rounded-lg border border-slate-300 font-bold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" placeholder="?">
+                                    <span>אלקטרונים</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <hr class="border-slate-200">
+
+                        <!-- סעיף ב -->
+                        <div class="space-y-2.5">
+                            <p class="text-sm text-slate-800 font-semibold">ב. אטום המגנזיום <strong>איבד 2 אלקטרונים</strong> והפך ליון:</p>
+                            <div class="flex flex-wrap items-center gap-2 text-sm">
+                                <span class="text-slate-600 font-medium">סוג היון שנוצר:</span>
+                                <button type="button" id="q12-ion-pos" onclick="selectQ12Ion('positive')" class="px-3.5 py-1.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:border-indigo-300 transition cursor-pointer">
+                                    יון חיובי (+)
+                                </button>
+                                <button type="button" id="q12-ion-neg" onclick="selectQ12Ion('negative')" class="px-3.5 py-1.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:border-indigo-300 transition cursor-pointer">
+                                    יון שלילי (−)
+                                </button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3 text-sm pt-1">
+                                <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200">
+                                    <input id="q12-ion-p" type="number" min="0" max="120" class="w-14 h-8 text-center rounded-lg border border-slate-300 font-bold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" placeholder="?">
+                                    <span>פרוטונים</span>
+                                </label>
+                                <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200">
+                                    <input id="q12-ion-e" type="number" min="0" max="120" class="w-14 h-8 text-center rounded-lg border border-slate-300 font-bold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" placeholder="?">
+                                    <span>אלקטרונים</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 pt-1 no-print">
+                            <button type="button" onclick="checkQ12()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer">
+                                בדיקת תשובה
+                            </button>
+                            <button type="button" onclick="toggleOpenAnswer('ans-12', this)" data-show-label="הצגת הסבר מלא ▾" aria-expanded="false" aria-controls="ans-12" class="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                                הצגת הסבר מלא ▾
+                            </button>
+                        </div>
+                        <div id="q12-feedback" class="hidden text-xs sm:text-sm p-3.5 rounded-xl font-medium leading-relaxed animate-reveal" aria-live="polite"></div>
+                    </div>
+
+                    <div id="ans-12" class="hidden mt-3 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-sm text-emerald-950 leading-relaxed animate-reveal">
+                        <strong>הסבר מלא:</strong><br>
+                        • <strong>א.</strong> המספר האטומי הוא מספר הפרוטונים (12). באטום ניטרלי מספר האלקטרונים שווה למספר הפרוטונים, לכן: <strong>12 פרוטונים ו-12 אלקטרונים</strong>.<br>
+                        • <strong>ב.</strong> כאשר אטום מאבד 2 אלקטרונים (מטען שלילי), נותרים לו יותר פרוטונים מאלקטרונים ולכן נוצר <strong>יון חיובי</strong> (<span class="ltr-inline">Mg<sup>2+</sup></span>). מספר הפרוטונים בגרעין אינו משתנה (<strong>12 פרוטונים</strong>), ויש לו כעת <strong>10 אלקטרונים</strong>.
+                    </div>
+                </div>
+
+                <!-- שאלה 13: איזון משוואות משודרג + שימור המסה -->
+                <div id="q-card-13" class="quiz-card scroll-target bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm transition-colors">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <p class="font-bold text-slate-900">13. איזון תגובות כימיות וחוק שימור המסה</p>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 shrink-0">איזון + פתוחה</span>
+                    </div>
+                    <p class="text-slate-700 text-sm mb-3 leading-relaxed">
+                        א. אזני את שתי המשוואות הבאות (הכניסי מקדמים בתיבות, או השאירי ריק עבור 1, ולחצי "בדיקת משוואה"):
+                    </p>
+
+                    <!-- תרגול איזון אינטראקטיבי -->
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-4 mb-4">
+                        <!-- משוואה 1 -->
+                        <div class="space-y-2.5">
+                            <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <div class="chem-formula text-base sm:text-lg text-slate-800">
+                                    <input id="eq1-a" type="number" min="1" max="20" placeholder="1" aria-label="מקדם לפני H2" onkeydown="if(event.key==='Enter') checkEquation(1)" class="eq-input w-11 h-10 text-center rounded-xl border-2 border-slate-300 bg-white font-bold focus:border-indigo-500 outline-none">
+                                    <span>H<sub>2</sub></span>
+                                    <span class="text-slate-400">+</span>
+                                    <input id="eq1-b" type="number" min="1" max="20" placeholder="1" aria-label="מקדם לפני Cl2" onkeydown="if(event.key==='Enter') checkEquation(1)" class="eq-input w-11 h-10 text-center rounded-xl border-2 border-slate-300 bg-white font-bold focus:border-indigo-500 outline-none">
+                                    <span>Cl<sub>2</sub></span>
+                                    <span class="text-indigo-500 mx-1">&rarr;</span>
+                                    <input id="eq1-c" type="number" min="1" max="20" placeholder="1" aria-label="מקדם לפני HCl" onkeydown="if(event.key==='Enter') checkEquation(1)" class="eq-input w-11 h-10 text-center rounded-xl border-2 border-slate-300 bg-white font-bold focus:border-indigo-500 outline-none">
+                                    <span>HCl</span>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0 no-print">
+                                    <button type="button" onclick="checkEquation(1)" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition cursor-pointer">
+                                        בדיקת משוואה 1
+                                    </button>
+                                    <button id="eq1-solve-btn" type="button" onclick="revealEquationSolution(1)" class="hidden px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold rounded-xl transition cursor-pointer">
+                                        הצגת פתרון
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="eq1-feedback" class="hidden text-xs sm:text-sm p-3 rounded-xl font-medium leading-relaxed animate-reveal" aria-live="polite"></div>
+                        </div>
+
+                        <hr class="border-slate-200">
+
+                        <!-- משוואה 2 -->
+                        <div class="space-y-2.5">
+                            <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <div class="chem-formula text-base sm:text-lg text-slate-800">
+                                    <input id="eq2-a" type="number" min="1" max="20" placeholder="1" aria-label="מקדם לפני Mg" onkeydown="if(event.key==='Enter') checkEquation(2)" class="eq-input w-11 h-10 text-center rounded-xl border-2 border-slate-300 bg-white font-bold focus:border-indigo-500 outline-none">
+                                    <span>Mg</span>
+                                    <span class="text-slate-400">+</span>
+                                    <input id="eq2-b" type="number" min="1" max="20" placeholder="1" aria-label="מקדם לפני O2" onkeydown="if(event.key==='Enter') checkEquation(2)" class="eq-input w-11 h-10 text-center rounded-xl border-2 border-slate-300 bg-white font-bold focus:border-indigo-500 outline-none">
+                                    <span>O<sub>2</sub></span>
+                                    <span class="text-indigo-500 mx-1">&rarr;</span>
+                                    <input id="eq2-c" type="number" min="1" max="20" placeholder="1" aria-label="מקדם לפני MgO" onkeydown="if(event.key==='Enter') checkEquation(2)" class="eq-input w-11 h-10 text-center rounded-xl border-2 border-slate-300 bg-white font-bold focus:border-indigo-500 outline-none">
+                                    <span>MgO</span>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0 no-print">
+                                    <button type="button" onclick="checkEquation(2)" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition cursor-pointer">
+                                        בדיקת משוואה 2
+                                    </button>
+                                    <button id="eq2-solve-btn" type="button" onclick="revealEquationSolution(2)" class="hidden px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold rounded-xl transition cursor-pointer">
+                                        הצגת פתרון
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="eq2-feedback" class="hidden text-xs sm:text-sm p-3 rounded-xl font-medium leading-relaxed animate-reveal" aria-live="polite"></div>
+                        </div>
+                    </div>
+
+                    <p class="text-slate-700 text-sm mb-3 leading-relaxed">
+                        ב. בניסוי שרפו 10 גרם עץ בתוך <strong>כלי פתוח</strong>. בסוף הניסוי שקלו את האפר שנותר וגילו שמסתו רק 2 גרם. האם חוק שימור המסה הופר? הסבירי מדוע התקבלה מסה נמוכה יותר.
+                    </p>
+                    <textarea id="open-13" class="open-input w-full rounded-2xl border border-slate-300 p-3.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-slate-50/50" rows="2" placeholder="כתבי כאן את ההסבר לסעיף ב'..."></textarea>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 no-print">
+                        <button type="button" onclick="toggleOpenAnswer('ans-13', this)" data-show-label="הצגת תשובה לסעיף ב' ▾" aria-expanded="false" aria-controls="ans-13" class="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                            הצגת תשובה לסעיף ב' ▾
+                        </button>
+                        <div class="self-check-group flex items-center gap-1.5 hidden" data-for="ans-13" data-qid="13">
+                            <button type="button" data-kind="good" onclick="markSelfCheck(13, true)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50 transition cursor-pointer">עניתי נכון ✓</button>
+                            <button type="button" data-kind="review" onclick="markSelfCheck(13, false)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-200 text-amber-700 bg-white hover:bg-amber-50 transition cursor-pointer">צריכה לחזק ↻</button>
+                        </div>
+                    </div>
+                    <div id="ans-13" class="hidden mt-3 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-sm text-emerald-950 leading-relaxed animate-reveal">
+                        <strong>תשובה לדוגמה (סעיף ב'):</strong><br>
+                        חוק שימור המסה <strong>לא הופר</strong>. החוק מתקיים ב<strong>מערכת סגורה</strong>; מכיוון שהכלי היה פתוח, חלק מהתוצרים שנוצרו בשריפה (גזים כמו פחמן דו-חמצני ואדי מים) השתחררו לאוויר ולכן לא נשקלו.
+                    </div>
+                </div>
+
+                <!-- שאלה 14 -->
+                <div id="q-card-14" class="quiz-card scroll-target bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm transition-colors">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <p class="font-bold text-slate-900">14. סידור אלקטרונים וקשרים כימיים (יוני מול קוולנטי)</p>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">שאלה פתוחה</span>
+                    </div>
+                    <p class="text-slate-700 text-sm mb-3 leading-relaxed">
+                        נתונים שלושה יסודות: <strong>נתרן (<span class="ltr-inline">Na</span>)</strong> בעל מספר אטומי 11, <strong>כלור (<span class="ltr-inline">Cl</span>)</strong> בעל מספר אטומי 17, ו<strong>חמצן (<span class="ltr-inline">O</span>)</strong> בעל מספר אטומי 8.<br>
+                        א. כתבי את סידור האלקטרונים ברמות האנרגיה של כל אחד מהיסודות (למשל: <span class="ltr-inline font-mono">2,8,1</span>).<br>
+                        ב. איזה סוג קשר כימי (יוני או קוולנטי) ייווצר בין נתרן לכלור? הסבירי מה קורה לאלקטרונים בקשר זה.<br>
+                        ג. מהי <strong>יכולת הקישור</strong> של החמצן בקשר קוולנטי, ומדוע?
+                    </p>
+                    <textarea id="open-14" class="open-input w-full rounded-2xl border border-slate-300 p-3.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-slate-50/50" rows="3" placeholder="כתבי כאן את תשובתך..."></textarea>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 no-print">
+                        <button type="button" onclick="toggleOpenAnswer('ans-14', this)" data-show-label="הצגת תשובה לבדיקה ▾" aria-expanded="false" aria-controls="ans-14" class="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                            הצגת תשובה לבדיקה ▾
+                        </button>
+                        <div class="self-check-group flex items-center gap-1.5 hidden" data-for="ans-14" data-qid="14">
+                            <button type="button" data-kind="good" onclick="markSelfCheck(14, true)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50 transition cursor-pointer">עניתי נכון ✓</button>
+                            <button type="button" data-kind="review" onclick="markSelfCheck(14, false)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-200 text-amber-700 bg-white hover:bg-amber-50 transition cursor-pointer">צריכה לחזק ↻</button>
+                        </div>
+                    </div>
+                    <div id="ans-14" class="hidden mt-3 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-sm text-emerald-950 leading-relaxed animate-reveal">
+                        <strong>תשובה לדוגמה:</strong><br>
+                        • <strong>א.</strong> נתרן (11): <span class="ltr-inline font-mono">2,8,1</span> &nbsp;|&nbsp; כלור (17): <span class="ltr-inline font-mono">2,8,7</span> &nbsp;|&nbsp; חמצן (8): <span class="ltr-inline font-mono">2,6</span>.<br>
+                        • <strong>ב.</strong> <strong>קשר יוני</strong> (בין מתכת לאל-מתכת). אטום הנתרן מוסר אלקטרון אחד לאטום הכלור, וכך נוצרים יון נתרן חיובי (<span class="ltr-inline">Na<sup>+</sup></span>) ויון כלור שלילי (<span class="ltr-inline">Cl<sup>−</sup></span>) הנמשכים זה לזה במשיכה חשמלית.<br>
+                        • <strong>ג.</strong> יכולת הקישור של החמצן היא <strong>2</strong>, כי יש לו 6 אלקטרונים ברמה החיצונית וחסרים לו 2 אלקטרונים כדי להשלים רמה חיצונית מלאה של 8 (אוקטט).
+                    </div>
+                </div>
+
+                <!-- שאלה 15: מיון אינטראקטיבי + שאלה פתוחה -->
+                <div id="q-card-15" class="quiz-card scroll-target bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm transition-colors">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <p class="font-bold text-slate-900">15. שינוי פיזיקלי/כימי ותהליכים אקסותרמיים/אנדותרמיים</p>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 shrink-0">מיון + פתוחה</span>
+                    </div>
+                    <p class="text-slate-700 text-sm mb-3 leading-relaxed">
+                        א. מייני כל תופעה ל<strong>שינוי פיזיקלי</strong> או <strong>שינוי כימי</strong>:
+                    </p>
+
+                    <!-- מיון אינטראקטיבי -->
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5 mb-4">
+                        <div id="classify-15-list" class="space-y-2">
+                            <!-- מוזרק דינמית דרך JS -->
+                        </div>
+                        <div class="pt-2 flex flex-wrap items-center justify-between gap-2 no-print">
+                            <button type="button" onclick="checkClassify15()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition cursor-pointer">
+                                בדיקת מיון
+                            </button>
+                            <span id="classify-15-summary" class="text-xs font-bold"></span>
+                        </div>
+                    </div>
+
+                    <p class="text-slate-700 text-sm mb-3 leading-relaxed">
+                        ב. תלמידה ערבבה שני חומרים במבחנה, וכשנגעה במבחנה היא הרגישה שהמבחנה <strong>התחממה מאוד</strong>. האם התהליך הוא אקסותרמי או אנדותרמי? נמקי.
+                    </p>
+                    <textarea id="open-15" class="open-input w-full rounded-2xl border border-slate-300 p-3.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-slate-50/50" rows="2" placeholder="כתבי כאן את הנימוק לסעיף ב'..."></textarea>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 no-print">
+                        <button type="button" onclick="toggleOpenAnswer('ans-15', this)" data-show-label="הצגת תשובה לסעיף ב' ▾" aria-expanded="false" aria-controls="ans-15" class="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                            הצגת תשובה לסעיף ב' ▾
+                        </button>
+                        <div class="self-check-group flex items-center gap-1.5 hidden" data-for="ans-15" data-qid="15">
+                            <button type="button" data-kind="good" onclick="markSelfCheck(15, true)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50 transition cursor-pointer">עניתי נכון ✓</button>
+                            <button type="button" data-kind="review" onclick="markSelfCheck(15, false)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-200 text-amber-700 bg-white hover:bg-amber-50 transition cursor-pointer">צריכה לחזק ↻</button>
+                        </div>
+                    </div>
+                    <div id="ans-15" class="hidden mt-3 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-sm text-emerald-950 leading-relaxed animate-reveal">
+                        <strong>תשובה לדוגמה (סעיף ב'):</strong><br>
+                        <strong>תהליך אקסותרמי</strong> – במהלך התגובה החומרים פלטו אנרגיית חום אל הסביבה (המבחנה והיד), ולכן המבחנה התחממה.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- פרק ג': שאלות קצרות ויישום – ביולוגיה      -->
+        <!-- ========================================== -->
+        <section id="part-c" class="scroll-target">
+            <div class="flex items-center justify-between mb-4 px-1">
+                <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-extrabold">ג</span>
+                    שאלות קצרות ויישום – ביולוגיה
+                </h2>
+            </div>
+
+            <div class="space-y-4">
+                <!-- שאלה 16 -->
+                <div id="q-card-16" class="quiz-card scroll-target bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm transition-colors">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <p class="font-bold text-slate-900">16. התא, אברונים והבדלים בין תא צמח לתא בעל חיים</p>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">שאלה פתוחה</span>
+                    </div>
+                    <p class="text-slate-700 text-sm mb-3 leading-relaxed">
+                        א. מני <strong>שלושה מרכיבים/אברונים</strong> המאפיינים תא צמח ואינם נמצאים בתא בעל חיים טיפוסי, וכתבי בקצרה מה תפקידו של כל אחד.<br>
+                        ב. שכחנו להשקות עציץ בבית במשך שבוע, והצמח נבל והתכופף. <strong>איזה אברון בתא</strong> אחראי לכך, ומה קרה לו?<br>
+                        ג. נכון או לא נכון: "בצמחים אין מיטוכונדריה כי הם מייצרים מזון בכלורופלסטים". נמקי!
+                    </p>
+                    <textarea id="open-16" class="open-input w-full rounded-2xl border border-slate-300 p-3.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none bg-slate-50/50" rows="3" placeholder="כתבי כאן את תשובתך..."></textarea>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 no-print">
+                        <button type="button" onclick="toggleOpenAnswer('ans-16', this)" data-show-label="הצגת תשובה לבדיקה ▾" aria-expanded="false" aria-controls="ans-16" class="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                            הצגת תשובה לבדיקה ▾
+                        </button>
+                        <div class="self-check-group flex items-center gap-1.5 hidden" data-for="ans-16" data-qid="16">
+                            <button type="button" data-kind="good" onclick="markSelfCheck(16, true)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50 transition cursor-pointer">עניתי נכון ✓</button>
+                            <button type="button" data-kind="review" onclick="markSelfCheck(16, false)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-200 text-amber-700 bg-white hover:bg-amber-50 transition cursor-pointer">צריכה לחזק ↻</button>
+                        </div>
+                    </div>
+                    <div id="ans-16" class="hidden mt-3 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-sm text-emerald-950 leading-relaxed animate-reveal">
+                        <strong>תשובה לדוגמה:</strong><br>
+                        • <strong>א.</strong> (1) <strong>דופן התא</strong> – נותנת תמיכה, הגנה וצורה קבועה. (2) <strong>כלורופלסטים</strong> – מבצעים פוטוסינתזה (ייצור מזון באמצעות אור). (3) <strong>חלולית גדולה</strong> – אוגרת מים וחומרים ושומרת על לחץ ויציבות התא.<br>
+                        • <strong>ב.</strong> <strong>החלולית</strong> – כשחסרים מים היא מתרוקנת, הלחץ בתא יורד והצמח מאבד יציבות ונובל.<br>
+                        • <strong>ג.</strong> <strong>לא נכון!</strong> גם בתא צמח יש מיטוכונדריה – הכלורופלסטים מייצרים סוכר (מזון), ואילו המיטוכונדריה מפרקות אותו בנשימה תאית כדי להפיק אנרגיה זמינה לתא כל הזמן (יום ולילה).
+                    </div>
+                </div>
+
+                <!-- שאלה 17: סידור אינטראקטיבי מהקטן לגדול -->
+                <div id="q-card-17" class="quiz-card scroll-target bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm transition-colors">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <p class="font-bold text-slate-900">17. רמות ארגון וסדרי גודל</p>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">סידור אינטראקטיבי</span>
+                    </div>
+                    <p class="text-slate-700 text-sm mb-3 leading-relaxed">
+                        לחצי על המושגים לפי הסדר <strong>מהקטן ביותר (1) לגדול ביותר (8)</strong>. לחיצה על מושג שכבר סודר תחזיר אותו למאגר.
+                    </p>
+
+                    <!-- מאגר מושגים לבחירה -->
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-4">
+                        <div>
+                            <p class="text-xs font-bold text-slate-500 mb-2">מאגר מושגים (לחצי להוספה):</p>
+                            <div id="order17-bank" class="flex flex-wrap gap-2"></div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-3.5 border-2 border-dashed border-emerald-200 min-h-[76px]">
+                            <p class="text-xs font-bold text-emerald-700 mb-2">הסדר שבחרת (מימין לשמאל: מהקטן לגדול):</p>
+                            <div id="order17-selected" class="flex flex-wrap items-center gap-1.5"></div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 no-print">
+                            <button type="button" onclick="checkOrder17()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer">
+                                בדיקת סדר
+                            </button>
+                            <button type="button" onclick="clearOrder17()" class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold rounded-xl transition cursor-pointer">
+                                ניקוי סדר
+                            </button>
+                            <button type="button" onclick="toggleOpenAnswer('ans-17', this)" data-show-label="הצגת הסדר הנכון ▾" aria-expanded="false" aria-controls="ans-17" class="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer mr-auto">
+                                הצגת הסדר הנכון ▾
+                            </button>
+                        </div>
+
+                        <div id="order17-feedback" class="hidden text-xs sm:text-sm p-3 rounded-xl font-medium animate-reveal" aria-live="polite"></div>
+                    </div>
+
+                    <div id="ans-17" class="hidden mt-3 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-sm text-emerald-950 leading-relaxed animate-reveal">
+                        <strong>הסדר הנכון מהקטן לגדול:</strong><br>
+                        אטום פחמן &larr; מולקולת מים &larr; מיטוכונדריה (אברון) &larr; תא שריר הלב &larr; רקמת שריר הלב &larr; הלב (איבר) &larr; מערכת ההובלה &larr; בן אדם (אורגניזם).
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- פרק ד': חקר מדעי – ניתוח ניסוי             -->
+        <!-- ========================================== -->
+        <section id="part-d" class="scroll-target">
+            <div class="flex items-center justify-between mb-4 px-1">
+                <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-extrabold">ד</span>
+                    חקר מדעי – ניתוח ניסוי
+                </h2>
+            </div>
+
+            <div id="q-card-18" class="quiz-card scroll-target bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm transition-colors">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                    <p class="font-bold text-slate-900">18. קראי את תיאור הניסוי ועני על הסעיפים:</p>
+                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 shrink-0">ניתוח ניסוי</span>
+                </div>
+                <div class="bg-amber-50/70 border-r-4 border-amber-400 p-4 rounded-2xl text-sm text-slate-800 mb-4 leading-relaxed space-y-3">
+                    <p>
+                        תלמידה רצתה לבדוק כיצד <strong>טמפרטורת המים</strong> משפיעה על <strong>זמן ההמסה של קוביית סוכר</strong>.
+                        היא לקחה 3 כוסות זהות ומזגה לכל אחת מהן בדיוק 100 מ"ל מים בטמפרטורות שונות.
+                        לכל כוס היא הכניסה קוביית סוכר זהה בגודלה ומדדה בשעון עצר תוך כמה שניות הסוכר נמס לגמרי (ללא ערבוב).
+                    </p>
+                    <!-- טבלת תוצאות מסודרת -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs sm:text-sm bg-white rounded-xl overflow-hidden border border-amber-200 text-right">
+                            <thead class="bg-amber-100/80 text-amber-950">
+                                <tr>
+                                    <th class="py-2 px-3 font-bold">כוס</th>
+                                    <th class="py-2 px-3 font-bold">טמפרטורת המים</th>
+                                    <th class="py-2 px-3 font-bold">זמן ההמסה (שניות)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-amber-100 text-slate-700">
+                                <tr>
+                                    <td class="py-2 px-3 font-semibold">כוס א' (מים קרים)</td>
+                                    <td class="py-2 px-3"><span class="ltr-inline">10°C</span></td>
+                                    <td class="py-2 px-3 font-bold">180</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 px-3 font-semibold">כוס ב' (טמפ' החדר)</td>
+                                    <td class="py-2 px-3"><span class="ltr-inline">25°C</span></td>
+                                    <td class="py-2 px-3 font-bold">95</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 px-3 font-semibold">כוס ג' (מים חמים)</td>
+                                    <td class="py-2 px-3"><span class="ltr-inline">70°C</span></td>
+                                    <td class="py-2 px-3 font-bold">30</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 4 שדות ממוקדים לסעיפים א'-ד' -->
+                <div class="space-y-3 mb-3">
+                    <div>
+                        <label for="open-18a" class="block text-sm text-slate-700 mb-1"><strong>א.</strong> מהו <strong>המשתנה הבלתי תלוי</strong> (הגורם המשפיע) בניסוי?</label>
+                        <input id="open-18a" type="text" class="open-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-slate-50/50" placeholder="תשובה לסעיף א'...">
+                    </div>
+                    <div>
+                        <label for="open-18b" class="block text-sm text-slate-700 mb-1"><strong>ב.</strong> מהו <strong>המשתנה התלוי</strong> (הגורם המושפע / מה שמודדים)?</label>
+                        <input id="open-18b" type="text" class="open-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-slate-50/50" placeholder="תשובה לסעיף ב'...">
+                    </div>
+                    <div>
+                        <label for="open-18c" class="block text-sm text-slate-700 mb-1"><strong>ג.</strong> צייני <strong>שני גורמים קבועים</strong> והסבירי מדוע חשוב לשמור עליהם.</label>
+                        <textarea id="open-18c" class="open-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-slate-50/50" rows="2" placeholder="גורמים קבועים + חשיבות..."></textarea>
+                    </div>
+                    <div>
+                        <label for="open-18d" class="block text-sm text-slate-700 mb-1"><strong>ד.</strong> נסחי <strong>מסקנה</strong> מתאימה וקשרי אותה למודל החלקיקים.</label>
+                        <textarea id="open-18d" class="open-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-slate-50/50" rows="2" placeholder="מסקנה + קשר למודל החלקיקים..."></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 no-print">
+                    <button type="button" onclick="toggleOpenAnswer('ans-18', this)" data-show-label="הצגת תשובה לבדיקה ▾" aria-expanded="false" aria-controls="ans-18" class="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                        הצגת תשובה לבדיקה ▾
+                    </button>
+                    <div class="self-check-group flex items-center gap-1.5 hidden" data-for="ans-18" data-qid="18">
+                        <button type="button" data-kind="good" onclick="markSelfCheck(18, true)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50 transition cursor-pointer">עניתי נכון ✓</button>
+                        <button type="button" data-kind="review" onclick="markSelfCheck(18, false)" class="self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-200 text-amber-700 bg-white hover:bg-amber-50 transition cursor-pointer">צריכה לחזק ↻</button>
+                    </div>
+                </div>
+                <div id="ans-18" class="hidden mt-3 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-sm text-emerald-950 leading-relaxed animate-reveal">
+                    <strong>תשובה לדוגמה:</strong><br>
+                    • <strong>א. בלתי תלוי (משפיע):</strong> טמפרטורת המים.<br>
+                    • <strong>ב. תלוי (מושפע):</strong> זמן ההמסה של קוביית הסוכר (בשניות).<br>
+                    • <strong>ג. גורמים קבועים:</strong> כמות המים (100 מ"ל), גודל/סוג קוביית הסוכר, סוג הכוס, ללא ערבוב. <em>חשיבות:</em> כדי שהניסוי יהיה מבוקר והוגן ונדע שרק טמפרטורת המים גרמה לשינוי בתוצאות.<br>
+                    • <strong>ד. מסקנה:</strong> ככל שטמפרטורת המים גבוהה יותר, הסוכר נמס מהר יותר (זמן ההמסה קצר יותר) — כי בעליית טמפרטורה <strong>מהירות תנועת החלקיקים עולה</strong>, ולכן ההתנגשויות בין חלקיקי המים לחלקיקי הסוכר תכופות וחזקות יותר.
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- סיכום מוכנות למבחן ושאלות לחיזוק            -->
+        <!-- ========================================== -->
+        <section id="summary-section" class="scroll-target bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                    <span aria-hidden="true">📊</span> סיכום מוכנות למבחן
+                </h2>
+                <span id="readiness-badge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-slate-100 text-slate-600">
+                    בתהליך תרגול
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+                    <div id="stat-mcq-score" class="ltr-inline text-lg font-extrabold text-indigo-700">0 / 10</div>
+                    <div class="text-xs text-slate-500 mt-0.5">אמריקאיות נכונות</div>
+                </div>
+                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+                    <div id="stat-interactive" class="ltr-inline text-lg font-extrabold text-violet-700">0 / 4</div>
+                    <div class="text-xs text-slate-500 mt-0.5">תרגילים אינטראקטיביים</div>
+                </div>
+                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+                    <div id="stat-open-good" class="ltr-inline text-lg font-extrabold text-emerald-700">0 / 6</div>
+                    <div class="text-xs text-slate-500 mt-0.5">פתוחות: עניתי נכון</div>
+                </div>
+                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+                    <div id="stat-to-review" class="text-lg font-extrabold text-amber-600">0</div>
+                    <div class="text-xs text-slate-500 mt-0.5">שאלות לחיזוק</div>
+                </div>
+            </div>
+
+            <!-- רשימה דינמית של שאלות שמומלץ לחזור עליהן -->
+            <div id="review-list-wrap" class="hidden bg-amber-50/70 border border-amber-200 rounded-2xl p-4 animate-reveal">
+                <p class="text-xs sm:text-sm font-extrabold text-amber-900 mb-2.5">🎯 שאלות שסימנת לחיזוק או שטעית בהן (לחצי כדי לקפוץ ישירות לשאלה):</p>
+                <div id="review-list-chips" class="flex flex-wrap gap-2"></div>
+            </div>
+        </section>
+
+        <!-- כרטיס טיפים של הרגע האחרון -->
+        <section class="bg-slate-900 text-white rounded-3xl p-6 shadow-sm">
+            <h3 class="font-extrabold text-base sm:text-lg mb-3 flex items-center gap-2">
+                <span aria-hidden="true">💡</span> 4 מלכודות נפוצות במבחני מדעים (לזכור לפני המבחן!)
+            </h3>
+            <ul class="space-y-2.5 text-sm text-slate-200">
+                <li class="flex items-start gap-2"><span class="text-indigo-400 font-bold">•</span> <span>בין חלקיקי החומר יש <strong>ריק (כלום)</strong> – אף פעם לא אוויר!</span></li>
+                <li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">•</span> <span><strong>גם לצמחים יש מיטוכונדריה</strong> – צמחים נושמים ומפיקים אנרגיה כל הזמן, בדיוק כמו בעלי חיים.</span></li>
+                <li class="flex items-start gap-2"><span class="text-amber-400 font-bold">•</span> <span>באיזון משוואה כימית משנים <strong>רק מקדמים מלפנים</strong>, אף פעם לא את המספרים הקטנים למטה.</span></li>
+                <li class="flex items-start gap-2"><span class="text-rose-400 font-bold">•</span> <span><strong>יון חיובי</strong> = אטום ש<em>איבד</em> אלקטרונים (כשמאבדים מינוס הופכים לפלוס). מספר הפרוטונים בגרעין לעולם לא משתנה!</span></li>
+            </ul>
+        </section>
+
+    </main>
+
+    <script>
+        const STORAGE_KEY = 'science_quiz_prep_v2';
+        const hebrewLetters = ["א", "ב", "ג", "ד"];
+
+        // מאגר השאלות האמריקאיות כולל תחום והסבר ממוקד
+        const mcqQuestions = [
+            {
+                id: 1,
+                topic: "כימיה",
+                subtopic: "מודל החלקיקים",
+                text: "לפי מודל החלקיקים של החומר, מה נמצא ברווחים שבין החלקיקים של גז או נוזל?",
+                options: [
+                    "אוויר דחוס",
+                    "ריק (כלום)",
+                    "חלקיקים קטנים עוד יותר",
+                    "אנרגיית חום"
+                ],
+                correct: 1,
+                explanation: "לפי מודל החלקיקים, בין החלקיקים יש ריק מוחלט (כלום). אוויר עצמו בנוי מחלקיקים שביניהם יש ריק."
+            },
+            {
+                id: 2,
+                topic: "כימיה",
+                subtopic: "מבנה האטום",
+                text: "כאשר אטום ניטרלי הופך ליון (חיובי או שלילי), אילו חלקיקים תת-אטומיים משנים את מספרם?",
+                options: [
+                    "פרוטונים בלבד",
+                    "פרוטונים ונייטרונים",
+                    "אלקטרונים בלבד",
+                    "כל החלקיקים באטום"
+                ],
+                correct: 2,
+                explanation: "הפרוטונים והנייטרונים נמצאים בגרעין ואינם משתנים כשנוצר יון. רק האלקטרונים נמסרים או מתקבלים."
+            },
+            {
+                id: 3,
+                topic: "כימיה",
+                subtopic: "הטבלה המחזורית",
+                text: "איזה יסוד נמצא בצד השמאלי של הטבלה המחזורית (גוש המתכות), למרות שהוא אל-מתכת?",
+                options: [
+                    "הליום (<span class=\"ltr-inline\">He</span>)",
+                    "נתרן (<span class=\"ltr-inline\">Na</span>)",
+                    "מימן (<span class=\"ltr-inline\">H</span>)",
+                    "ברזל (<span class=\"ltr-inline\">Fe</span>)"
+                ],
+                correct: 2,
+                explanation: "מימן (<span class=\"ltr-inline\">H</span>) הוא יסוד אל-מתכתי, אך הוא נמצא בראש טור 1 (בצד המתכות) מכיוון שהמספר האטומי שלו הוא 1 ויש לו אלקטרון ערכיות אחד."
+            },
+            {
+                id: 4,
+                topic: "כימיה",
+                subtopic: "הטבלה המחזורית",
+                text: "הגזים האצילים נמצאים בטור האחרון בטבלה המחזורית (טור 8 / 18) ואינם נוטים ליצור קשרים כימיים. מדוע?",
+                options: [
+                    "כי אין להם אלקטרונים בכלל",
+                    "כי הם מתכות כבדות מאוד",
+                    "כי יש להם רק פרוטון אחד בגרעין",
+                    "כי רמת האנרגיה החיצונית שלהם מלאה ולכן הם יציבים כימית"
+                ],
+                correct: 3,
+                explanation: "אטומים יוצרים קשרים כימיים כדי להשלים את רמת האנרגיה החיצונית שלהם. לגזים האצילים הרמה החיצונית כבר מלאה, ולכן הם יציבים."
+            },
+            {
+                id: 5,
+                topic: "כימיה",
+                subtopic: "יסוד ותרכובת",
+                text: "כיצד מוגדרת מולקולת מים (<span class=\"ltr-inline\">H<sub>2</sub>O</span>)?",
+                options: [
+                    "מולקולת יסוד",
+                    "מולקולת תרכובת",
+                    "תערובת הומוגנית",
+                    "תערובת הטרוגנית"
+                ],
+                correct: 1,
+                explanation: "מולקולת מים (<span class=\"ltr-inline\">H<sub>2</sub>O</span>) בנויה משני סוגים שונים של אטומים (מימן וחמצן) המחוברים בקשר כימי, ולכן היא מולקולת תרכובת."
+            },
+            {
+                id: 6,
+                topic: "כימיה",
+                subtopic: "תערובות",
+                text: "ערבבנו כפית מלח בכוס מים עד שהמלח נעלם לגמרי והנוזל נראה אחיד. מה קיבלנו?",
+                options: [
+                    "תערובת הומוגנית",
+                    "תערובת הטרוגנית",
+                    "תרכובת חדשה",
+                    "יסוד טהור"
+                ],
+                correct: 0,
+                explanation: "המלח והמים התערבבו ללא יצירת קשר כימי חדש (תערובת), ואי אפשר להבחין בעין בין המרכיבים — לכן זו תערובת הומוגנית (אחידה)."
+            },
+            {
+                id: 7,
+                topic: "כימיה",
+                subtopic: "אנרגיה בתהליכים",
+                text: "קוביית קרח מונחת על השולחן ומתחילה להינמס (היתוך קרח). איזה סוג תהליך זה מבחינת אנרגיה?",
+                options: [
+                    "תהליך אקסותרמי (פולט חום לסביבה)",
+                    "שינוי כימי בלתי הפיך",
+                    "תהליך אנדותרמי (קולט חום מהסביבה)",
+                    "תגובה שבה לא מעורבת אנרגיה"
+                ],
+                correct: 2,
+                explanation: "כדי שהקרח יימס הוא צריך לקלוט אנרגיית חום מהסביבה. תהליך שקולט חום מהסביבה נקרא תהליך אנדותרמי."
+            },
+            {
+                id: 8,
+                topic: "ביולוגיה",
+                subtopic: "מאפייני החיים",
+                text: "מכונית נוסעת (תנועה), צורכת דלק (כמו הזנה) ופולטת עשן (כמו הפרשה), אך אינה מתרבה ואינה גדלה. לפי מאפייני החיים, מה נכון לומר?",
+                options: [
+                    "היא יצור חי כי יש לה רוב מאפייני החיים",
+                    "היא אינה יצור חי, כי מספיק שחסר מאפיין חיים אחד",
+                    "היא יצור חד-תאי",
+                    "היא יצור חי רק כשהמנוע דולק"
+                ],
+                correct: 1,
+                explanation: "יצור חי חייב לקיים את כל מאפייני החיים (כולל רבייה, גדילה, נשימה תאית ומבנה תאי). מספיק שחסר מאפיין אחד כדי שלא ייחשב יצור חי."
+            },
+            {
+                id: 9,
+                topic: "ביולוגיה",
+                subtopic: "מבנה התא",
+                text: "איזה מרכיב בתא עוטף אותו ומווסת באופן בררני את הכניסה והיציאה של חומרים?",
+                options: [
+                    "הגרעין",
+                    "הריבוזומים",
+                    "המיטוכונדריה",
+                    "קרום התא (קרום בררני)"
+                ],
+                correct: 3,
+                explanation: "קרום התא הוא קרום בררני העוטף את התא ושולט אילו חומרים נכנסים ויוצאים ממנו."
+            },
+            {
+                id: 10,
+                topic: "חקר מדעי",
+                subtopic: "תכנון ניסוי",
+                text: "בחקר מדעי, מהו תפקידה של 'קבוצת ביקורת' בניסוי?",
+                options: [
+                    "לשמש קבוצת השוואה כדי לוודא שהתוצאה נובעת מהגורם המשפיע",
+                    "לשנות כמה שיותר משתנים בבת אחת",
+                    "להחליף את ההשערה של החוקר",
+                    "למדוד את המשתנים הקבועים בלבד"
+                ],
+                correct: 0,
+                explanation: "קבוצת ביקורת היא קבוצת השוואה המאפשרת לוודא שהשינוי בתוצאות נגרם באמת מהגורם המשפיע ולא מסיבה אחרת."
+            }
+        ];
+
+        // נתוני שאלה 15א (מיון שינוי פיזיקלי / כימי)
+        const classify15Items = [
+            { id: 'c1', label: '(1) קרח שנמס למים', correct: 'physical', reason: 'שינוי מצב צבירה בלבד – החומר נשאר מים.' },
+            { id: 'c2', label: '(2) ברזל שמחליד', correct: 'chemical', reason: 'נוצר חומר חדש (חלודה – תחמוצת ברזל).' },
+            { id: 'c3', label: '(3) חיתוך נייר לפיסות קטנות', correct: 'physical', reason: 'רק הצורה והגודל השתנו – הנייר נשאר נייר.' },
+            { id: 'c4', label: '(4) שריפת דף נייר', correct: 'chemical', reason: 'הנייר הופך לאפר וגזים – נוצרים חומרים חדשים.' }
+        ];
+
+        // נתוני שאלה 17 (רמות ארגון מהקטן לגדול)
+        const order17Correct = [
+            'אטום פחמן',
+            'מולקולת מים',
+            'מיטוכונדריה (אברון)',
+            'תא שריר הלב',
+            'רקמת שריר הלב',
+            'הלב (איבר)',
+            'מערכת ההובלה',
+            'בן אדם (אורגניזם)'
+        ];
+        const order17InitialDisplay = [
+            'מערכת ההובלה',
+            'אטום פחמן',
+            'תא שריר הלב',
+            'הלב (איבר)',
+            'מיטוכונדריה (אברון)',
+            'רקמת שריר הלב',
+            'מולקולת מים',
+            'בן אדם (אורגניזם)'
+        ];
+
+        // מצב אפליקציה מרכזי (נשמר אוטומטית ב-localStorage)
+        let state = createDefaultState();
+        let resetConfirmTimer = null;
+
+        function createDefaultState() {
+            return {
+                mcq: {},          // { [qId]: chosenIdx }
+                openText: {},     // { [inputId]: string }
+                selfCheck: {},    // { [qId]: true | false }  (qIds: 11, 13, 14, 15, 16, 18)
+                q12: { neutralP: '', neutralE: '', ionType: '', ionP: '', ionE: '', passed: false, checked: false },
+                eq: {
+                    1: { a: '', b: '', c: '', passed: false },
+                    2: { a: '', b: '', c: '', passed: false }
+                },
+                classify15: { choices: {}, checked: false, passed: false },
+                order17: { selected: [], checked: false, passed: false }
+            };
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (_) {
+                // התעלמות במקרה ש-localStorage חסום
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                const def = createDefaultState();
+                state = {
+                    ...def,
+                    ...parsed,
+                    q12: { ...def.q12, ...(parsed.q12 || {}) },
+                    eq: {
+                        1: { ...def.eq[1], ...(parsed.eq?.[1] || {}) },
+                        2: { ...def.eq[2], ...(parsed.eq?.[2] || {}) }
+                    },
+                    classify15: { ...def.classify15, ...(parsed.classify15 || {}) },
+                    order17: { ...def.order17, ...(parsed.order17 || {}) }
+                };
+            } catch (_) {
+                state = createDefaultState();
+            }
+        }
+
+        // ==========================================
+        // פרק א': שאלות אמריקאיות
+        // ==========================================
+        function renderMCQs() {
+            const container = document.getElementById('mcq-container');
+            container.innerHTML = mcqQuestions.map((q) => {
+                const topicBadgeColor = q.topic === 'ביולוגיה'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : q.topic === 'חקר מדעי'
+                        ? 'bg-amber-50 text-amber-800'
+                        : 'bg-indigo-50 text-indigo-700';
+
+                const optionsHtml = q.options.map((opt, idx) => `
+                    <button
+                        type="button"
+                        id="opt-btn-${q.id}-${idx}"
+                        onclick="selectOption(${q.id}, ${idx})"
+                        aria-pressed="false"
+                        class="w-full text-right flex items-start gap-3 p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40 focus-visible:ring-2 focus-visible:ring-indigo-500 outline-none transition-all cursor-pointer group"
+                    >
+                        <span id="opt-letter-${q.id}-${idx}" class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 group-hover:bg-indigo-100 group-hover:text-indigo-700 flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 transition">
+                            ${hebrewLetters[idx]}
+                        </span>
+                        <span class="text-sm text-slate-800 leading-snug">${opt}</span>
+                    </button>
+                `).join('');
+
+                return `
+                    <div id="mcq-card-${q.id}" class="quiz-card scroll-target bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm transition-colors">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${topicBadgeColor}">
+                                ${q.topic} • ${q.subtopic}
+                            </span>
+                            <span id="mcq-badge-${q.id}" class="hidden text-xs font-extrabold px-3 py-1 rounded-full shrink-0"></span>
+                        </div>
+                        <p class="font-bold text-slate-900 text-sm sm:text-base leading-relaxed mb-4">${q.id}. ${q.text}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            ${optionsHtml}
+                        </div>
+                        <div id="mcq-explain-${q.id}" class="hidden mt-4 p-3.5 rounded-2xl text-sm leading-relaxed animate-reveal" aria-live="polite"></div>
+                    </div>
+                `;
+            }).join('');
+
+            // שחזור שאלות שכבר נענו
+            Object.entries(state.mcq).forEach(([qId, chosenIdx]) => {
+                applyMCQVisual(Number(qId), chosenIdx);
+            });
+        }
+
+        function selectOption(questionId, chosenIdx) {
+            if (state.mcq[questionId] !== undefined) return;
+            state.mcq[questionId] = chosenIdx;
+            applyMCQVisual(questionId, chosenIdx);
+            saveState();
+            updateAllProgress();
+        }
+
+        function applyMCQVisual(questionId, chosenIdx) {
+            const q = mcqQuestions.find(item => item.id === questionId);
+            if (!q) return;
+            const isCorrect = chosenIdx === q.correct;
+
+            const badge = document.getElementById(`mcq-badge-${questionId}`);
+            const explainBox = document.getElementById(`mcq-explain-${questionId}`);
+            const card = document.getElementById(`mcq-card-${questionId}`);
+
+            q.options.forEach((_, idx) => {
+                const btn = document.getElementById(`opt-btn-${questionId}-${idx}`);
+                btn.disabled = true;
+                btn.setAttribute('aria-pressed', idx === chosenIdx ? 'true' : 'false');
+                btn.classList.remove('hover:border-indigo-300', 'hover:bg-indigo-50/40', 'cursor-pointer');
+                btn.classList.add('cursor-default');
+                if (idx !== chosenIdx && idx !== q.correct) {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            const chosenBtn = document.getElementById(`opt-btn-${questionId}-${chosenIdx}`);
+            const chosenLetter = document.getElementById(`opt-letter-${questionId}-${chosenIdx}`);
+            const correctBtn = document.getElementById(`opt-btn-${questionId}-${q.correct}`);
+            const correctLetter = document.getElementById(`opt-letter-${questionId}-${q.correct}`);
+
+            if (isCorrect) {
+                chosenBtn.classList.remove('border-slate-200', 'bg-white');
+                chosenBtn.classList.add('border-emerald-500', 'bg-emerald-50');
+                chosenLetter.classList.remove('bg-slate-100', 'text-slate-700');
+                chosenLetter.classList.add('bg-emerald-600', 'text-white');
+
+                card.classList.remove('border-slate-200');
+                card.classList.add('border-emerald-200');
+
+                badge.textContent = "נכון! ✓";
+                badge.className = "text-xs font-extrabold px-3 py-1 rounded-full shrink-0 bg-emerald-100 text-emerald-800 animate-reveal";
+
+                explainBox.innerHTML = `<strong class="text-emerald-900">✓ מעולה!</strong> <span class="text-emerald-950">${q.explanation}</span>`;
+                explainBox.className = "mt-4 p-3.5 rounded-2xl text-sm leading-relaxed bg-emerald-50/70 border border-emerald-200 animate-reveal";
+            } else {
+                chosenBtn.classList.remove('border-slate-200', 'bg-white');
+                chosenBtn.classList.add('border-rose-500', 'bg-rose-50');
+                chosenLetter.classList.remove('bg-slate-100', 'text-slate-700');
+                chosenLetter.classList.add('bg-rose-600', 'text-white');
+
+                correctBtn.classList.remove('border-slate-200', 'bg-white');
+                correctBtn.classList.add('border-emerald-500', 'bg-emerald-50');
+                correctLetter.classList.remove('bg-slate-100', 'text-slate-700');
+                correctLetter.classList.add('bg-emerald-600', 'text-white');
+
+                card.classList.remove('border-slate-200');
+                card.classList.add('border-rose-200');
+
+                badge.textContent = "לא מדויק ✗";
+                badge.className = "text-xs font-extrabold px-3 py-1 rounded-full shrink-0 bg-rose-100 text-rose-800 animate-reveal";
+
+                explainBox.innerHTML = `<strong class="text-rose-900">💡 הסבר קצר (התשובה הנכונה היא ${hebrewLetters[q.correct]}'):</strong> <span class="text-slate-800">${q.explanation}</span>`;
+                explainBox.className = "mt-4 p-3.5 rounded-2xl text-sm leading-relaxed bg-rose-50/80 border border-rose-200 animate-reveal";
+            }
+        }
+
+        function retryMistakes() {
+            const wrongIds = mcqQuestions
+                .filter(q => state.mcq[q.id] !== undefined && state.mcq[q.id] !== q.correct)
+                .map(q => q.id);
+            if (!wrongIds.length) return;
+
+            wrongIds.forEach(id => delete state.mcq[id]);
+            document.getElementById('mcq-summary').classList.add('hidden');
+            saveState();
+            renderMCQs();
+            updateAllProgress();
+
+            const firstWrongCard = document.getElementById(`mcq-card-${wrongIds[0]}`);
+            if (firstWrongCard) firstWrongCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function resetMCQs() {
+            state.mcq = {};
+            document.getElementById('mcq-summary').classList.add('hidden');
+            saveState();
+            renderMCQs();
+            updateAllProgress();
+            document.getElementById('part-a').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // שאלה 12: אטום ויונים (אינטראקטיבי)
+        // ==========================================
+        function selectQ12Ion(type) {
+            state.q12.ionType = type;
+            updateQ12IonButtons();
+            saveState();
+        }
+
+        function updateQ12IonButtons() {
+            const posBtn = document.getElementById('q12-ion-pos');
+            const negBtn = document.getElementById('q12-ion-neg');
+            [posBtn, negBtn].forEach(btn => {
+                btn.className = 'px-3.5 py-1.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:border-indigo-300 transition cursor-pointer';
+            });
+            if (state.q12.ionType === 'positive') {
+                posBtn.className = 'px-3.5 py-1.5 rounded-xl border-2 border-indigo-600 bg-indigo-600 text-white font-bold text-xs sm:text-sm transition cursor-pointer';
+            } else if (state.q12.ionType === 'negative') {
+                negBtn.className = 'px-3.5 py-1.5 rounded-xl border-2 border-indigo-600 bg-indigo-600 text-white font-bold text-xs sm:text-sm transition cursor-pointer';
+            }
+        }
+
+        function checkQ12() {
+            const np = document.getElementById('q12-neutral-p').value.trim();
+            const ne = document.getElementById('q12-neutral-e').value.trim();
+            const ip = document.getElementById('q12-ion-p').value.trim();
+            const ie = document.getElementById('q12-ion-e').value.trim();
+            const ionType = state.q12.ionType;
+
+            state.q12.neutralP = np;
+            state.q12.neutralE = ne;
+            state.q12.ionP = ip;
+            state.q12.ionE = ie;
+            state.q12.checked = true;
+
+            const fb = document.getElementById('q12-feedback');
+            if (!np || !ne || !ip || !ie || !ionType) {
+                state.q12.passed = false;
+                fb.className = "text-xs sm:text-sm p-3.5 rounded-xl font-medium bg-amber-50 text-amber-900 border border-amber-200 animate-reveal";
+                fb.innerHTML = "מלאי בבקשה את כל התיבות ובחרי את סוג היון לפני הבדיקה.";
+                saveState();
+                updateAllProgress();
+                return;
+            }
+
+            const hints = [];
+            if (Number(np) !== 12 || Number(ne) !== 12) {
+                hints.push("• בסעיף א': באטום ניטרלי גם מספר הפרוטונים וגם מספר האלקטרונים שווים למספר האטומי (12).");
+            }
+            if (ionType !== 'positive') {
+                hints.push("• סוג היון: האטום איבד 2 אלקטרונים (מטען שלילי). כשמאבדים מינוס הופכים ליון <strong>חיובי</strong>!");
+            }
+            if (Number(ip) !== 12) {
+                hints.push("• מספר הפרוטונים ביון: זכרי שהפרוטונים נמצאים בגרעין ומספרם <strong>לעולם לא משתנה</strong> ביצירת יון (נשאר 12).");
+            }
+            if (Number(ie) !== 10) {
+                hints.push("• מספר האלקטרונים ביון: היו 12 אלקטרונים והאטום איבד 2 — כמה נשארו?");
+            }
+
+            const card = document.getElementById('q-card-12');
+            if (hints.length === 0) {
+                state.q12.passed = true;
+                card.classList.remove('border-slate-200', 'border-rose-200');
+                card.classList.add('border-emerald-200');
+                fb.className = "text-xs sm:text-sm p-3.5 rounded-xl font-medium bg-emerald-50 text-emerald-900 border border-emerald-200 animate-reveal";
+                fb.innerHTML = "<strong>מצוין! ✓</strong> באטום ניטרלי 12 פרוטונים ו-12 אלקטרונים, ולאחר איבוד 2 אלקטרונים נוצר יון חיובי (<span class=\"ltr-inline\">Mg<sup>2+</sup></span>) עם 12 פרוטונים ו-10 אלקטרונים.";
+            } else {
+                state.q12.passed = false;
+                card.classList.remove('border-slate-200', 'border-emerald-200');
+                card.classList.add('border-rose-200');
+                fb.className = "text-xs sm:text-sm p-3.5 rounded-xl font-medium bg-rose-50 text-rose-900 border border-rose-200 animate-reveal";
+                fb.innerHTML = `<strong>כמעט! בדקי את הנקודות הבאות ונסי שוב:</strong><br>${hints.join('<br>')}`;
+            }
+
+            saveState();
+            updateAllProgress();
+        }
+
+        // ==========================================
+        // שאלה 13א: איזון משוואות עם מאזן אטומים
+        // ==========================================
+        function gcd(x, y) {
+            x = Math.abs(x);
+            y = Math.abs(y);
+            while (y) { const t = y; y = x % y; x = t; }
+            return x;
+        }
+
+        function checkEquation(eqNum) {
+            const rawA = document.getElementById(`eq${eqNum}-a`).value.trim();
+            const rawB = document.getElementById(`eq${eqNum}-b`).value.trim();
+            const rawC = document.getElementById(`eq${eqNum}-c`).value.trim();
+
+            state.eq[eqNum].a = rawA;
+            state.eq[eqNum].b = rawB;
+            state.eq[eqNum].c = rawC;
+
+            const a = rawA === '' ? 1 : Number(rawA);
+            const b = rawB === '' ? 1 : Number(rawB);
+            const c = rawC === '' ? 1 : Number(rawC);
+
+            const fb = document.getElementById(`eq${eqNum}-feedback`);
+            const solveBtn = document.getElementById(`eq${eqNum}-solve-btn`);
+
+            if (!Number.isInteger(a) || !Number.isInteger(b) || !Number.isInteger(c) || a <= 0 || b <= 0 || c <= 0) {
+                state.eq[eqNum].passed = false;
+                fb.className = "text-xs sm:text-sm p-3 rounded-xl font-medium bg-amber-50 text-amber-900 border border-amber-200 animate-reveal";
+                fb.innerHTML = "יש להכניס מספרים שלמים חיוביים בלבד (1 ומעלה).";
+                saveState();
+                updateAllProgress();
+                return;
+            }
+
+            let isBalanced = false;
+            let atomsHtml = '';
+
+            if (eqNum === 1) {
+                const leftH = a * 2, rightH = c;
+                const leftCl = b * 2, rightCl = c;
+                isBalanced = (leftH === rightH) && (leftCl === rightCl);
+                atomsHtml = `
+                    <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        <span class="px-2.5 py-1 rounded-lg bg-white/80 border border-current/15">מגיבים (שמאל): <span class="ltr-inline">H=${leftH}, Cl=${leftCl}</span></span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white/80 border border-current/15">תוצרים (ימין): <span class="ltr-inline">H=${rightH}, Cl=${rightCl}</span></span>
+                    </div>`;
+            } else {
+                const leftMg = a, rightMg = c;
+                const leftO = b * 2, rightO = c;
+                isBalanced = (leftMg === rightMg) && (leftO === rightO);
+                atomsHtml = `
+                    <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        <span class="px-2.5 py-1 rounded-lg bg-white/80 border border-current/15">מגיבים (שמאל): <span class="ltr-inline">Mg=${leftMg}, O=${leftO}</span></span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white/80 border border-current/15">תוצרים (ימין): <span class="ltr-inline">Mg=${rightMg}, O=${rightO}</span></span>
+                    </div>`;
+            }
+
+            const commonDivisor = gcd(gcd(a, b), c);
+
+            if (isBalanced) {
+                state.eq[eqNum].passed = true;
+                solveBtn.classList.add('hidden');
+                if (commonDivisor > 1) {
+                    fb.className = "text-xs sm:text-sm p-3 rounded-xl font-medium bg-emerald-50 text-emerald-900 border border-emerald-200 animate-reveal";
+                    fb.innerHTML = `<strong>מאוזן! ✓</strong> טיפ קטן: מקובל לצמצם למקדמים הקטנים ביותר (אפשר לחלק את כולם ב-${commonDivisor}).${atomsHtml}`;
+                } else {
+                    fb.className = "text-xs sm:text-sm p-3 rounded-xl font-medium bg-emerald-50 text-emerald-900 border border-emerald-200 animate-reveal";
+                    fb.innerHTML = `<strong>נכון מאוד! ✓</strong> מספר האטומים מכל סוג שווה בשני צדי המשוואה.${atomsHtml}`;
+                }
+            } else {
+                state.eq[eqNum].passed = false;
+                solveBtn.classList.remove('hidden');
+                fb.className = "text-xs sm:text-sm p-3 rounded-xl font-medium bg-rose-50 text-rose-900 border border-rose-200 animate-reveal";
+                fb.innerHTML = `<strong>עדיין לא מאוזן ✗</strong> — השווי את מספר האטומים בשני הצדדים ונסי לתקן (או לחצי "הצגת פתרון"):${atomsHtml}`;
+            }
+
+            saveState();
+            updateAllProgress();
+        }
+
+        function revealEquationSolution(eqNum) {
+            const fb = document.getElementById(`eq${eqNum}-feedback`);
+            fb.className = "text-xs sm:text-sm p-3 rounded-xl font-medium bg-indigo-50 text-indigo-950 border border-indigo-200 animate-reveal";
+            if (eqNum === 1) {
+                fb.innerHTML = `<strong>הפתרון:</strong> <span class="chem-formula bg-white px-2 py-0.5 rounded-lg border border-indigo-200 mx-1">H<sub>2</sub> + Cl<sub>2</sub> &rarr; 2HCl</span> — בצד שמאל יש 2 אטומי מימן ו-2 אטומי כלור, לכן שמים מקדם 2 לפני <span class="ltr-inline">HCl</span>.`;
+            } else {
+                fb.innerHTML = `<strong>הפתרון:</strong> <span class="chem-formula bg-white px-2 py-0.5 rounded-lg border border-indigo-200 mx-1">2Mg + O<sub>2</sub> &rarr; 2MgO</span> — בצד שמאל יש 2 אטומי חמצן (<span class="ltr-inline">O<sub>2</sub></span>), לכן שמים 2 לפני <span class="ltr-inline">MgO</span> ואז 2 לפני <span class="ltr-inline">Mg</span>.`;
+            }
+        }
+
+        // ==========================================
+        // שאלה 15א: מיון פיזיקלי / כימי
+        // ==========================================
+        function renderClassify15() {
+            const container = document.getElementById('classify-15-list');
+            container.innerHTML = classify15Items.map(item => {
+                const chosen = state.classify15.choices[item.id];
+                const isChecked = state.classify15.checked;
+                const isRight = chosen === item.correct;
+
+                const physActive = chosen === 'physical';
+                const chemActive = chosen === 'chemical';
+
+                let rowBorder = 'border-slate-200 bg-white';
+                let feedbackNote = '';
+                if (isChecked && chosen) {
+                    rowBorder = isRight ? 'border-emerald-300 bg-emerald-50/50' : 'border-rose-300 bg-rose-50/50';
+                    feedbackNote = `<p class="text-xs mt-1.5 ${isRight ? 'text-emerald-800' : 'text-rose-800'} font-medium">${isRight ? '✓ נכון:' : '✗ שימי לב:'} ${item.reason}</p>`;
+                }
+
+                return `
+                    <div class="rounded-xl p-3 border ${rowBorder} transition-colors">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <span class="text-sm font-semibold text-slate-800">${item.label}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="selectClassify15('${item.id}', 'physical')" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${physActive ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50'}">
+                                    שינוי פיזיקלי
+                                </button>
+                                <button type="button" onclick="selectClassify15('${item.id}', 'chemical')" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${chemActive ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50'}">
+                                    שינוי כימי
+                                </button>
+                            </div>
+                        </div>
+                        ${feedbackNote}
+                    </div>
+                `;
+            }).join('');
+
+            const summaryEl = document.getElementById('classify-15-summary');
+            if (state.classify15.checked) {
+                const correctCount = classify15Items.filter(i => state.classify15.choices[i.id] === i.correct).length;
+                if (correctCount === classify15Items.length) {
+                    summaryEl.className = 'text-xs font-extrabold text-emerald-700';
+                    summaryEl.textContent = 'מעולה! כל 4 התופעות מוינו נכון ✓';
+                } else {
+                    summaryEl.className = 'text-xs font-extrabold text-rose-700';
+                    summaryEl.textContent = `${correctCount} מתוך 4 נכונות — תקני ובדקי שוב`;
+                }
+            } else {
+                summaryEl.textContent = '';
+            }
+        }
+
+        function selectClassify15(itemId, value) {
+            state.classify15.choices[itemId] = value;
+            state.classify15.checked = false;
+            saveState();
+            renderClassify15();
+        }
+
+        function checkClassify15() {
+            const allChosen = classify15Items.every(i => state.classify15.choices[i.id]);
+            const summaryEl = document.getElementById('classify-15-summary');
+            if (!allChosen) {
+                summaryEl.className = 'text-xs font-bold text-amber-700';
+                summaryEl.textContent = 'בחרי תשובה לכל 4 התופעות לפני הבדיקה.';
+                return;
+            }
+            state.classify15.checked = true;
+            state.classify15.passed = classify15Items.every(i => state.classify15.choices[i.id] === i.correct);
+            saveState();
+            renderClassify15();
+            updateAllProgress();
+        }
+
+        // ==========================================
+        // שאלה 17: סידור רמות ארגון (אינטראקטיבי)
+        // ==========================================
+        function renderOrder17() {
+            const bankEl = document.getElementById('order17-bank');
+            const selectedEl = document.getElementById('order17-selected');
+            const fbEl = document.getElementById('order17-feedback');
+
+            const remaining = order17InitialDisplay.filter(item => !state.order17.selected.includes(item));
+
+            if (remaining.length === 0) {
+                bankEl.innerHTML = '<span class="text-xs text-slate-400 font-medium">כל המושגים הועברו לרשימת הסדר — לחצי "בדיקת סדר"!</span>';
+            } else {
+                bankEl.innerHTML = remaining.map(item => `
+                    <button type="button" onclick="addOrder17('${item.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-xs sm:text-sm font-semibold text-slate-800 transition cursor-pointer shadow-2xs">
+                        + ${item}
+                    </button>
+                `).join('');
+            }
+
+            if (state.order17.selected.length === 0) {
+                selectedEl.innerHTML = '<span class="text-xs text-slate-400">עדיין לא נבחרו מושגים. התחילי מהמושג הקטן ביותר...</span>';
+            } else {
+                selectedEl.innerHTML = state.order17.selected.map((item, idx) => {
+                    let chipStyle = 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-rose-50 hover:border-rose-300';
+                    let statusIcon = '';
+                    if (state.order17.checked) {
+                        const isCorrectSpot = order17Correct[idx] === item;
+                        chipStyle = isCorrectSpot
+                            ? 'bg-emerald-100 border-emerald-500 text-emerald-950'
+                            : 'bg-rose-100 border-rose-400 text-rose-950';
+                        statusIcon = isCorrectSpot ? ' ✓' : ' ✗';
+                    }
+                    const arrow = idx < state.order17.selected.length - 1
+                        ? '<span class="text-slate-400 font-bold text-sm" aria-hidden="true">&larr;</span>'
+                        : '';
+                    return `
+                        <button type="button" onclick="removeOrder17(${idx})" title="לחצי להחזרה למאגר" class="px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold transition cursor-pointer ${chipStyle}">
+                            <span class="opacity-65 ml-1">${idx + 1}.</span>${item}${statusIcon}
+                        </button>
+                        ${arrow}
+                    `;
+                }).join('');
+            }
+
+            if (state.order17.checked) {
+                const rightCount = state.order17.selected.filter((item, idx) => order17Correct[idx] === item).length;
+                if (state.order17.passed) {
+                    fbEl.className = 'text-xs sm:text-sm p-3 rounded-xl font-medium bg-emerald-50 text-emerald-900 border border-emerald-200 animate-reveal';
+                    fbEl.innerHTML = '<strong>בול! ✓</strong> סידרת את כל 8 רמות הארגון בצורה מושלמת מהקטן לגדול!';
+                } else {
+                    fbEl.className = 'text-xs sm:text-sm p-3 rounded-xl font-medium bg-rose-50 text-rose-900 border border-rose-200 animate-reveal';
+                    fbEl.innerHTML = `<strong>${rightCount} מתוך 8 במקום הנכון.</strong> לחצי על המושגים המסומנים באדום (✗) כדי להחזיר אותם למאגר ולנסות שוב.`;
+                }
+            } else {
+                fbEl.classList.add('hidden');
+            }
+        }
+
+        function addOrder17(item) {
+            if (state.order17.selected.includes(item)) return;
+            state.order17.selected.push(item);
+            state.order17.checked = false;
+            saveState();
+            renderOrder17();
+        }
+
+        function removeOrder17(idx) {
+            state.order17.selected.splice(idx, 1);
+            state.order17.checked = false;
+            saveState();
+            renderOrder17();
+        }
+
+        function clearOrder17() {
+            state.order17.selected = [];
+            state.order17.checked = false;
+            state.order17.passed = false;
+            saveState();
+            renderOrder17();
+            updateAllProgress();
+        }
+
+        function checkOrder17() {
+            const fbEl = document.getElementById('order17-feedback');
+            if (state.order17.selected.length < order17Correct.length) {
+                fbEl.className = 'text-xs sm:text-sm p-3 rounded-xl font-medium bg-amber-50 text-amber-900 border border-amber-200 animate-reveal';
+                fbEl.innerHTML = `העבירי את כל 8 המושגים לפני הבדיקה (נבחרו ${state.order17.selected.length} מתוך 8).`;
+                return;
+            }
+            state.order17.checked = true;
+            state.order17.passed = state.order17.selected.every((item, idx) => order17Correct[idx] === item);
+            const card = document.getElementById('q-card-17');
+            card.classList.remove('border-slate-200', 'border-emerald-200', 'border-rose-200');
+            card.classList.add(state.order17.passed ? 'border-emerald-200' : 'border-rose-200');
+            saveState();
+            renderOrder17();
+            updateAllProgress();
+        }
+
+        // ==========================================
+        // שאלות פתוחות: הצגת תשובה והערכה עצמית
+        // ==========================================
+        function toggleOpenAnswer(ansId, btn) {
+            const box = document.getElementById(ansId);
+            const selfCheck = document.querySelector(`.self-check-group[data-for="${ansId}"]`);
+            const isHidden = box.classList.contains('hidden');
+            const showLabel = btn.getAttribute('data-show-label') || 'הצגת תשובה לבדיקה ▾';
+
+            if (isHidden) {
+                box.classList.remove('hidden');
+                if (selfCheck) selfCheck.classList.remove('hidden');
+                btn.textContent = "הסתרת תשובה ▴";
+                btn.setAttribute('aria-expanded', 'true');
+            } else {
+                box.classList.add('hidden');
+                btn.textContent = showLabel;
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        }
+
+        function markSelfCheck(qId, isGood) {
+            state.selfCheck[qId] = isGood;
+            applySelfCheckVisual(qId, isGood);
+            saveState();
+            updateAllProgress();
+        }
+
+        function applySelfCheckVisual(qId, isGood) {
+            const group = document.querySelector(`.self-check-group[data-qid="${qId}"]`);
+            if (!group) return;
+            group.classList.remove('hidden');
+
+            const goodBtn = group.querySelector('button[data-kind="good"]');
+            const reviewBtn = group.querySelector('button[data-kind="review"]');
+
+            // איפוס נקי ללא התנגשות מחלקות
+            goodBtn.className = 'self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ' +
+                (isGood === true
+                    ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                    : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50');
+
+            reviewBtn.className = 'self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ' +
+                (isGood === false
+                    ? 'bg-amber-500 text-white border-amber-500 hover:bg-amber-600'
+                    : 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50');
+
+            const card = document.getElementById(`q-card-${qId}`);
+            if (card) {
+                card.classList.remove('border-slate-200', 'border-emerald-200', 'border-amber-300');
+                card.classList.add(isGood ? 'border-emerald-200' : 'border-amber-300');
+            }
+        }
+
+        // ==========================================
+        // עדכון התקדמות כוללת + סיכום פרק א' + מוכנות
+        // ==========================================
+        function updateAllProgress() {
+            // פרק א'
+            const mcqTotal = mcqQuestions.length;
+            const mcqAnsweredIds = Object.keys(state.mcq).map(Number);
+            const mcqAnsweredCount = mcqAnsweredIds.length;
+            const mcqCorrectCount = mcqAnsweredIds.filter(id => {
+                const q = mcqQuestions.find(x => x.id === id);
+                return q && state.mcq[id] === q.correct;
+            }).length;
+
+            // פרקים ב'-ד' (8 שאלות: 11..18)
+            const q11Done = state.selfCheck[11] !== undefined;
+            const q12Done = state.q12.passed;
+            const q13Done = (state.eq[1].passed && state.eq[2].passed) || state.selfCheck[13] !== undefined;
+            const q14Done = state.selfCheck[14] !== undefined;
+            const q15Done = state.classify15.passed || state.selfCheck[15] !== undefined;
+            const q16Done = state.selfCheck[16] !== undefined;
+            const q17Done = state.order17.passed;
+            const q18Done = state.selfCheck[18] !== undefined;
+
+            const openDoneCount = [q11Done, q12Done, q13Done, q14Done, q15Done, q16Done, q17Done, q18Done].filter(Boolean).length;
+            const totalDone = mcqAnsweredCount + openDoneCount;
+            const totalQuestions = 18;
+            const pct = Math.round((totalDone / totalQuestions) * 100);
+
+            // כותרת עליונה וסרגל דביק
+            document.getElementById('overall-progress-text').textContent = `${totalDone} / ${totalQuestions}`;
+            document.getElementById('score-text').textContent = mcqCorrectCount;
+            document.getElementById('mcq-answered-text').textContent = mcqAnsweredCount;
+            document.getElementById('open-done-text').textContent = openDoneCount;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('overall-progressbar-wrap').setAttribute('aria-valuenow', String(totalDone));
+            document.getElementById('sticky-progress-pill').textContent = `${pct}% הושלם`;
+
+            // סיכום פרק א' כשענו על כל 10 השאלות
+            const summary = document.getElementById('mcq-summary');
+            if (mcqAnsweredCount === mcqTotal) {
+                const emoji = document.getElementById('mcq-summary-emoji');
+                const title = document.getElementById('mcq-summary-title');
+                const desc = document.getElementById('mcq-summary-desc');
+                const breakdown = document.getElementById('mcq-topic-breakdown');
+                const retryBtn = document.getElementById('retry-mistakes-btn');
+
+                summary.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-indigo-50', 'border-indigo-200', 'bg-amber-50', 'border-amber-200');
+
+                if (mcqCorrectCount >= 9) {
+                    summary.classList.add('bg-emerald-50', 'border-emerald-200');
+                    emoji.textContent = "🏆";
+                    title.textContent = `אלופה! ${mcqCorrectCount} מתוך ${mcqTotal} נכונות!`;
+                    title.className = "text-xl font-extrabold mb-1 text-emerald-900";
+                    desc.textContent = "את שולטת מצוין בחומר! המשיכי לשאלות היישום למטה כדי לסגור את הפינה.";
+                    desc.className = "text-sm mb-4 text-emerald-800";
+                } else if (mcqCorrectCount >= 6) {
+                    summary.classList.add('bg-indigo-50', 'border-indigo-200');
+                    emoji.textContent = "👏";
+                    title.textContent = `כל הכבוד! ${mcqCorrectCount} מתוך ${mcqTotal} נכונות`;
+                    title.className = "text-xl font-extrabold mb-1 text-indigo-900";
+                    desc.textContent = "תוצאה טובה מאוד! עברי על ההסברים בשאלות האדומות ונסי לתרגל רק את הטעויות.";
+                    desc.className = "text-sm mb-4 text-indigo-800";
+                } else {
+                    summary.classList.add('bg-amber-50', 'border-amber-200');
+                    emoji.textContent = "💪";
+                    title.textContent = `קיבלת ${mcqCorrectCount} מתוך ${mcqTotal} – איזה יופי שתרגלת!`;
+                    title.className = "text-xl font-extrabold mb-1 text-amber-900";
+                    desc.textContent = "עכשיו כשקראת את ההסברים, לחצי על 'תרגלי רק את הטעויות' ותראי איך הציון קופץ.";
+                    desc.className = "text-sm mb-4 text-amber-800";
+                }
+
+                // פילוח לפי תחומים
+                const topics = ['כימיה', 'ביולוגיה', 'חקר מדעי'];
+                breakdown.innerHTML = topics.map(t => {
+                    const qs = mcqQuestions.filter(q => q.topic === t);
+                    const ok = qs.filter(q => state.mcq[q.id] === q.correct).length;
+                    return `<span class="text-xs font-bold px-3 py-1 rounded-full bg-white/90 border border-slate-200 text-slate-700">${t}: <span class="ltr-inline">${ok} / ${qs.length}</span></span>`;
+                }).join('');
+
+                if (mcqCorrectCount < mcqTotal) {
+                    retryBtn.classList.remove('hidden');
+                } else {
+                    retryBtn.classList.add('hidden');
+                }
+            } else {
+                summary.classList.add('hidden');
+            }
+
+            // סיכום מוכנות למבחן (תחתית הדף)
+            const interactivePassed = [
+                state.q12.passed,
+                state.eq[1].passed && state.eq[2].passed,
+                state.classify15.passed,
+                state.order17.passed
+            ].filter(Boolean).length;
+
+            const openQIds = [11, 13, 14, 15, 16, 18];
+            const openGoodCount = openQIds.filter(id => state.selfCheck[id] === true).length;
+
+            // איסוף שאלות לחיזוק
+            const toReview = [];
+            mcqQuestions.forEach(q => {
+                if (state.mcq[q.id] !== undefined && state.mcq[q.id] !== q.correct) {
+                    toReview.push({ label: `שאלה ${q.id} (${q.subtopic})`, target: `mcq-card-${q.id}` });
+                }
+            });
+            if (state.q12.checked && !state.q12.passed) {
+                toReview.push({ label: 'שאלה 12 (אטום ויונים)', target: 'q-card-12' });
+            }
+            if (state.classify15.checked && !state.classify15.passed) {
+                toReview.push({ label: 'שאלה 15א (פיזיקלי/כימי)', target: 'q-card-15' });
+            }
+            if (state.order17.checked && !state.order17.passed) {
+                toReview.push({ label: 'שאלה 17 (רמות ארגון)', target: 'q-card-17' });
+            }
+            const openNames = {
+                11: 'שאלה 11 (מודל החלקיקים)',
+                13: 'שאלה 13ב (שימור המסה)',
+                14: 'שאלה 14 (קשרים כימיים)',
+                15: 'שאלה 15ב (אקסו/אנדותרמי)',
+                16: 'שאלה 16 (תא צמח ובע"ח)',
+                18: 'שאלה 18 (חקר מדעי)'
+            };
+            openQIds.forEach(id => {
+                if (state.selfCheck[id] === false) {
+                    toReview.push({ label: openNames[id], target: `q-card-${id}` });
+                }
+            });
+
+            document.getElementById('stat-mcq-score').textContent = `${mcqCorrectCount} / ${mcqTotal}`;
+            document.getElementById('stat-interactive').textContent = `${interactivePassed} / 4`;
+            document.getElementById('stat-open-good').textContent = `${openGoodCount} / 6`;
+            document.getElementById('stat-to-review').textContent = String(toReview.length);
+
+            const readinessBadge = document.getElementById('readiness-badge');
+            if (totalDone === totalQuestions && toReview.length === 0) {
+                readinessBadge.textContent = 'מוכנה למבחן! 🌟';
+                readinessBadge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800';
+            } else if (totalDone >= 10) {
+                readinessBadge.textContent = 'התקדמות נהדרת 💪';
+                readinessBadge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800';
+            } else {
+                readinessBadge.textContent = 'בתהליך תרגול';
+                readinessBadge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-slate-100 text-slate-600';
+            }
+
+            const reviewWrap = document.getElementById('review-list-wrap');
+            const reviewChips = document.getElementById('review-list-chips');
+            if (toReview.length > 0) {
+                reviewWrap.classList.remove('hidden');
+                reviewChips.innerHTML = toReview.map(item => `
+                    <a href="#${item.target}" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition">
+                        ${item.label} &larr;
+                    </a>
+                `).join('');
+            } else {
+                reviewWrap.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // איפוס מלא בטוח (לחיצה כפולה לאישור)
+        // ==========================================
+        function handleResetClick() {
+            const btn = document.getElementById('reset-all-btn');
+            if (btn.dataset.confirming === 'true') {
+                clearTimeout(resetConfirmTimer);
+                btn.dataset.confirming = 'false';
+                btn.textContent = '↻ איפוס המבחן';
+                btn.className = 'px-3.5 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer';
+                resetAll();
+            } else {
+                btn.dataset.confirming = 'true';
+                btn.textContent = 'לחצי שוב לאישור איפוס';
+                btn.className = 'px-3.5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition cursor-pointer';
+                resetConfirmTimer = setTimeout(() => {
+                    btn.dataset.confirming = 'false';
+                    btn.textContent = '↻ איפוס המבחן';
+                    btn.className = 'px-3.5 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer';
+                }, 3500);
+            }
+        }
+
+        function resetAll() {
+            state = createDefaultState();
+            try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+
+            // ניקוי שדות טקסט
+            document.querySelectorAll('.open-input').forEach(el => { el.value = ''; });
+            ['q12-neutral-p', 'q12-neutral-e', 'q12-ion-p', 'q12-ion-e', 'eq1-a', 'eq1-b', 'eq1-c', 'eq2-a', 'eq2-b', 'eq2-c'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            updateQ12IonButtons();
+
+            // הסתרת משובים ופתרונות
+            ['q12-feedback', 'eq1-feedback', 'eq2-feedback', 'order17-feedback', 'eq1-solve-btn', 'eq2-solve-btn', 'mcq-summary'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+
+            document.querySelectorAll('[id^="ans-"]').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.self-check-group').forEach(el => {
+                el.classList.add('hidden');
+                const goodBtn = el.querySelector('button[data-kind="good"]');
+                const reviewBtn = el.querySelector('button[data-kind="review"]');
+                if (goodBtn) goodBtn.className = 'self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 text-emerald-700 bg-white hover:bg-emerald-50 transition cursor-pointer';
+                if (reviewBtn) reviewBtn.className = 'self-check-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-200 text-amber-700 bg-white hover:bg-amber-50 transition cursor-pointer';
+            });
+
+            document.querySelectorAll('button[data-show-label]').forEach(btn => {
+                btn.textContent = btn.getAttribute('data-show-label');
+                btn.setAttribute('aria-expanded', 'false');
+            });
+
+            document.querySelectorAll('[id^="q-card-"]').forEach(card => {
+                card.classList.remove('border-emerald-200', 'border-rose-200', 'border-amber-300');
+                card.classList.add('border-slate-200');
+            });
+
+            renderMCQs();
+            renderClassify15();
+            renderOrder17();
+            updateAllProgress();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // אתחול ושחזור נתונים בטעינת הדף
+        // ==========================================
+        function bindPersistenceInputs() {
+            document.querySelectorAll('.open-input').forEach(el => {
+                if (state.openText[el.id] !== undefined) {
+                    el.value = state.openText[el.id];
+                }
+                el.addEventListener('input', () => {
+                    state.openText[el.id] = el.value;
+                    saveState();
+                });
+            });
+
+            // שחזור שדות שאלה 12
+            const q12Map = [
+                ['q12-neutral-p', 'neutralP'],
+                ['q12-neutral-e', 'neutralE'],
+                ['q12-ion-p', 'ionP'],
+                ['q12-ion-e', 'ionE']
+            ];
+            q12Map.forEach(([elId, key]) => {
+                const el = document.getElementById(elId);
+                el.value = state.q12[key] || '';
+                el.addEventListener('input', () => {
+                    state.q12[key] = el.value.trim();
+                    saveState();
+                });
+            });
+            updateQ12IonButtons();
+            if (state.q12.checked) checkQ12();
+
+            // שחזור שדות איזון משוואות
+            [1, 2].forEach(num => {
+                ['a', 'b', 'c'].forEach(part => {
+                    const el = document.getElementById(`eq${num}-${part}`);
+                    el.value = state.eq[num][part] || '';
+                    el.addEventListener('input', () => {
+                        state.eq[num][part] = el.value.trim();
+                        saveState();
+                    });
+                });
+                if (state.eq[num].passed) checkEquation(num);
+            });
+
+            // שחזור סימוני הערכה עצמית
+            Object.entries(state.selfCheck).forEach(([qId, isGood]) => {
+                applySelfCheckVisual(Number(qId), isGood);
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderMCQs();
+            renderClassify15();
+            renderOrder17();
+            bindPersistenceInputs();
+            updateAllProgress();
+        });
+    </script>
+</body>
+</html>
